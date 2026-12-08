@@ -4,6 +4,7 @@ on:
     - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
+  actions: read
   pages: write
   id-token: write
 concurrency: pages
@@ -19,4 +20,16 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site
+      - name: wait until the artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub's artifact list lags its own upload; deploy-pages reads that list once.
+          for _ in $(seq 1 30); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq '.total_count')
+            [ "$n" -ge 1 ] && exit 0
+            sleep 2
+          done
+          echo "artifact github-pages never listed after 60s" >&2
+          exit 1
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
