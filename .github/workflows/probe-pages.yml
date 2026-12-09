@@ -32,4 +32,11 @@ jobs:
           done
           echo "artifact github-pages never listed after 60s" >&2
           exit 1
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      # deploy-pages reads a different artifact list than the API above, and it can still lag; one retry after a pause.
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 20
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
